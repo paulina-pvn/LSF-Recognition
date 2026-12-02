@@ -2,16 +2,20 @@
 
 Learn LSF est une plateforme locale avec un serveur Python. Sa bibliothèque rassemble les signes présents dans les vidéos locales du projet DTW et les médias personnels ajoutés dans le navigateur.
 
-## Aperçu sans le reconnaisseur
+## Lancer la plateforme avec le reconnaisseur DTW
 
-Depuis la racine du dépôt :
+Utilise ce serveur pour que la bibliothèque puisse charger les signes locaux et que la reconnaissance fonctionne. Depuis la racine du dépôt :
 
 ```bash
-cd platform
-python3 -m http.server 8000
+cd Sign-Language-Recognition--MediaPipe-DTW
+source .venv/bin/activate
+python -m pip install -r ../platform/requirements.txt
+python ../platform/server.py
 ```
 
-Puis ouvrir <http://localhost:8000> dans le navigateur. Pour arrêter le serveur, revenir au terminal et faire `Ctrl+C`.
+Ouvre ensuite <http://localhost:8000>. Laisse le serveur tourner dans le terminal. Pour l’arrêter, fais `Ctrl+C`.
+
+N’utilise pas `python3 -m http.server 8000` pour ce mode : il sert seulement les fichiers statiques et ne fournit pas les routes `/api` attendues par la bibliothèque et le reconnaisseur.
 
 ## Fonctions
 
@@ -24,14 +28,25 @@ Puis ouvrir <http://localhost:8000> dans le navigateur. Pour arrêter le serveur
 - Page de pratique avec lecture de la référence et aperçu webcam côte à côte.
 - Fichiers et progression enregistrés dans le navigateur de l’utilisateur avec IndexedDB et `localStorage`.
 
+## Aperçu statique, sans le reconnaisseur
+
+Pour afficher uniquement la maquette, sans chargement du dataset DTW ni reconnaissance, depuis la racine du dépôt :
+
+```bash
+cd platform
+python3 -m http.server 8000
+```
+
+Puis ouvre <http://localhost:8000>.
+
 ## Limites actuelles
 
 - Les médias de bibliothèque, le statut des signes et le calendrier de révision restent dans le navigateur et sur l’appareil courant ; il n’y a ni compte ni synchronisation en ligne.
-- Le mode statique ci-dessus n’active que l’aperçu caméra et les médias déjà enregistrés dans le navigateur. Pour utiliser les signes DTW et la reconnaissance, lance le serveur intégré indiqué ci-dessous.
+- Les médias de bibliothèque, le statut des signes et le calendrier de révision restent dans le navigateur et sur l’appareil courant ; il n’y a ni compte ni synchronisation en ligne.
 
 En ouvrant **Pratiquer** (ou **Commencer** depuis une carte), le site charge le premier signe non appris et demande l’autorisation de la webcam. La caméra fonctionne sur `localhost` ou sur un site servi en HTTPS.
 
-## Lancer avec la reconnaissance DTW
+## Fonctionnement avec la reconnaissance DTW
 
 La page **Ma bibliothèque** affiche les classes du jeu de vidéos qui se trouve dans Sign-Language-Recognition--MediaPipe-DTW/data/videos/. Elle lit une vidéo d’exemple par classe et indique combien de références vidéo existent pour ce signe. Les signes et vidéos intégrés sont servis depuis le disque local.
 
@@ -39,15 +54,6 @@ Une vidéo ajoutée par l’utilisateur est enregistrée dans le navigateur et c
 
 Pendant la pratique, le navigateur MediaPipe Tasks affiche les points et connexions des deux mains sur l’aperçu webcam en direct. Le runtime WebAssembly est chargé depuis jsDelivr (connexion Internet requise au premier chargement) ; le modèle de détection est servi par le serveur local. En parallèle, le site envoie l’essai au serveur local DTW et affiche le signe prédit. L’essai est temporaire et supprimé après analyse. Le navigateur et le serveur doivent rester sur le même ordinateur pour cette version.
 
-Depuis la racine du dépôt :
-
-```bash
-cd Sign-Language-Recognition--MediaPipe-DTW
-source .venv/bin/activate
-python -m pip install -r ../platform/requirements.txt
-python ../platform/server.py
-```
-
-Ouvre ensuite <http://localhost:8000>. Au démarrage, le serveur charge les vidéos et les caches DTW. La toute première préparation peut prendre du temps si les caches de `data/dataset_tasks/` ne sont pas encore créés. Garde les vidéos locales dans `Sign-Language-Recognition--MediaPipe-DTW/data/videos/` et le modèle `models/hand_landmarker.task` présent. Les médias de référence et ce modèle sont ignorés par Git ; il faut donc les télécharger/importer sur un autre ordinateur aussi.
+Au démarrage, le serveur charge les vidéos et les caches DTW. La toute première préparation peut prendre du temps si les caches de `data/dataset_tasks/` ne sont pas encore créés. Garde les vidéos locales dans `Sign-Language-Recognition--MediaPipe-DTW/data/videos/` et le modèle `models/hand_landmarker.task` présent. Les médias de référence et ce modèle sont ignorés par Git ; il faut donc les télécharger/importer sur un autre ordinateur aussi.
 
 Dans la page **Pratiquer** : active la caméra, clique **Enregistrer mon essai**, fais le signe, puis clique **Arrêter et analyser**. La reconnaissance compare avec les vidéos du dataset DTW et les vidéos personnelles importées. Elle compare les coûts DTW normalisés et combine les meilleures références de chaque signe, ce qui réduit l’avantage des classes qui ont plus de vidéos. Le signe est marqué appris si la prédiction correspond au signe pratiqué. Le site peut encore se tromper : le modèle ne compare que la forme et le mouvement des mains, pas leur position par rapport au visage ou au corps.
